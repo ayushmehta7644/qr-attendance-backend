@@ -6,6 +6,8 @@ import com.example.attendance.service.AttendanceService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -61,6 +63,23 @@ public class AttendanceController {
         @PathVariable("session_id") UUID sessionId
     ) {
         return ResponseEntity.ok(recordRepository.findDetailedListBySessionId(sessionId));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
+        String msg = ex.getBindingResult().getFieldErrors().stream()
+                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .findFirst()
+                .orElse("Invalid request fields");
+        return ResponseEntity.badRequest().body(Map.of("success", false, "message", msg));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Malformed JSON / field type mismatch"
+        ));
     }
 
     @ExceptionHandler({IllegalArgumentException.class, SecurityException.class})
