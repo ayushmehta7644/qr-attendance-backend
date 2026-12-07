@@ -24,6 +24,8 @@ import java.util.*;
 @Service
 public class AttendanceService {
 
+    private static final long CLOCK_SKEW_BUFFER_SECONDS = 15L;
+
     private final StudentRepository studentRepository;
     private final TeacherRepository teacherRepository;
     private final SessionRepository sessionRepository;
@@ -294,8 +296,8 @@ public class AttendanceService {
         String signature = parts[7].trim();
 
         long scannedEpochSec = scannedAt.getEpochSecond();
-        long earliestValid = slotEpoch;
-        long latestValid = slotEpoch + qrSlotSeconds + qrGraceSeconds;
+        long earliestValid = slotEpoch - CLOCK_SKEW_BUFFER_SECONDS;
+        long latestValid = slotEpoch + Math.max(0L, qrSlotSeconds) + Math.max(0L, qrGraceSeconds) + CLOCK_SKEW_BUFFER_SECONDS;
 
         if (scannedEpochSec < earliestValid || scannedEpochSec > latestValid) {
             throw new IllegalArgumentException("QR code expired outside grace window");
